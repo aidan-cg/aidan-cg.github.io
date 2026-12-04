@@ -43,7 +43,7 @@ artwork_credit:
       <p>I work on statistical and machine learning methodology for high-dimensional data, where difficulties arise from complex dependency structures. Examples include sampling/generative modeling (diffusion models, sequential Monte Carlo) and adaptive experimentation (multi-armed bandits on graphs, gene regulatory networks).</p>
       <p>I have significant experience with the implementation of such algorithms on high-performance computing clusters.</p>
       <p>Before arriving at Duke, I worked as a Senior Research Analyst at the Federal Reserve Bank of New York. There, I contributed to the development of SMC.jl and DSGE.jl, open-source Julia packages for estimating large state-space models using sequential Monte Carlo.</p>
-      <p>Outside of research, I enjoy backpacking, reading, and running.</p>
+      <p>Outside of research, I enjoy playing pool, soccer, and supporting the Minnesota Timberwolves.</p>
     </div>
   </div>
 </section>
