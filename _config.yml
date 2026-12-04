@@ -74,16 +74,10 @@ author:
   youtube          : # Username
   zhihu            : # Username
 
-# Publication Category - The following the list of publication categories and their headings
+# Publication categories on the archive page
 publication_category:
-  books:
-    title: 'Books'
-  manuscripts:
-    title: 'Journal Articles'    
-  conferences:
-    title: 'Conference Papers'
-  working:
-    title: 'Working Papers'
+  peer_reviewed:
+    title: 'Peer-Reviewed Publications'
   other:
     title: 'Other Publications'
 
@@ -255,7 +249,7 @@ defaults:
       path: ""
       type: teaching
     values:
-      layout: single
+      layout: editorial-record
       author_profile: true
       share: true
       comments: true
@@ -264,7 +258,7 @@ defaults:
       path: ""
       type: publications
     values:
-      layout: single
+      layout: editorial-record
       author_profile: true
       share: true
       comments: true
@@ -282,7 +276,7 @@ defaults:
       path: ""
       type: talks
     values:
-      layout: talk
+      layout: editorial-record
       author_profile: true
       share: true
 
