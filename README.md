@@ -75,3 +75,19 @@ Unfortunately, one logistical issue with a template theme like Academic Pages th
 [![GitHub stars](https://img.shields.io/github/stars/academicpages/academicpages.github.io)](https://github.com/academicpages/academicpages.github.io)
 [![GitHub forks](https://img.shields.io/github/forks/academicpages/academicpages.github.io)](https://github.com/academicpages/academicpages.github.io/fork)
 </div>
+
+## Updating Aidan's homepage
+
+- Edit both bios in `_pages/about.md`. The short bio is the paragraph with `class="lead"`, and the full bio is in `class="bio-copy"`.
+- Keep homepage images in `images/`. When swapping artwork, update `artwork`, `artwork_alt`, and the image tag's width and height in `_pages/about.md`. Set `artwork_credit` when you have a credit.
+- Save a PDF CV as `files/cv.pdf`. Both homepage CV links open this PDF directly. The legacy `/cv/` address redirects to it.
+- Add or edit entries in `publications.bib`. The BibTeX key becomes the page URL, so keep existing keys stable. Supply `title`, `author`, and `year`, and add the venue and `url` when available. Use `category = {peer_reviewed}` for peer-reviewed work. Other entries appear under Other Publications. Add `selected = {true}` to feature a paper on the homepage. The optional `date` field sets its sort date.
+- Set up the generator once from the repository root.
+
+  ```sh
+  python3 -m venv .venv
+  .venv/bin/python -m pip install pybtex==0.26.1
+  ```
+
+  After each BibTeX edit, run `.venv/bin/python markdown_generator/pubsFromBib.py`. Include the generated `_publications/` files alongside the BibTeX changes. GitHub Pages builds those pages using its regular Jekyll build.
+- For a local preview, run `bundle exec jekyll serve --safe --host 127.0.0.1` and open <http://127.0.0.1:4000/>.

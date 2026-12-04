@@ -1,0 +1,25 @@
+---
+layout: editorial
+---
+
+<article class="page-intro record">
+  <h1>{{ page.title | escape }}</h1>
+  {% if page.authors_html %}
+  <p class="publication-authors">{{ page.authors_html }}</p>
+  {% endif %}
+  {% assign publication_year = page.date | date: "%Y" %}
+  <p class="publication-venue">
+    {% if page.type %}{{ page.type | escape }} · {% endif %}
+    {{ page.venue | escape }} · {{ page.year | default: publication_year | escape }}
+  </p>
+  {% if page.paperurl or page.slidesurl %}
+  <div class="link-row">
+    {% if page.paperurl %}<a href="{{ page.paperurl | escape }}">Read paper</a>{% endif %}
+    {% if page.slidesurl %}<a href="{{ page.slidesurl | escape }}">Download slides</a>{% endif %}
+  </div>
+  {% endif %}
+  {{ content }}
+  {% if page.collection == "publications" %}
+  <p class="record-back"><a href="{{ '/publications/' | relative_url }}">All publications</a></p>
+  {% endif %}
+</article>

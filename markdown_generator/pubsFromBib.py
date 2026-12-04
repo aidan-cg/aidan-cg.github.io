@@ -1,160 +1,75 @@
-#!/usr/bin/env python
-# coding: utf-8
+"""Render publications.bib into the Jekyll publications collection."""
 
-# # Publications markdown generator for academicpages
-# 
-# Takes a set of bibtex of publications and converts them for use with [academicpages.github.io](academicpages.github.io). This is an interactive Jupyter notebook ([see more info here](http://jupyter-notebook-beginner-guide.readthedocs.io/en/latest/what_is_jupyter.html)). 
-# 
-# The core python code is also in `pubsFromBibs.py`. 
-# Run either from the `markdown_generator` folder after replacing updating the publist dictionary with:
-# * bib file names
-# * specific venue keys based on your bib file preferences
-# * any specific pre-text for specific files
-# * Collection Name (future feature)
-# 
-# TODO: Make this work with other databases of citations, 
-# TODO: Merge this with the existing TSV parsing solution
-
-
-from pybtex.database.input import bibtex
-import pybtex.database.input.bibtex 
-from time import strptime
-import string
-import html
-import os
+import codecs
+import json
 import re
+from datetime import date
+from html import escape
+from pathlib import Path
 
-#todo: incorporate different collection types rather than a catch all publications, requires other changes to template
-publist = {
-    "proceeding": {
-        "file" : "proceedings.bib",
-        "venuekey": "booktitle",
-        "venue-pretext": "In the proceedings of ",
-        "collection" : {"name":"publications",
-                        "permalink":"/publication/"}
-        
-    },
-    "journal":{
-        "file": "pubs.bib",
-        "venuekey" : "journal",
-        "venue-pretext" : "",
-        "collection" : {"name":"publications",
-                        "permalink":"/publication/"}
-    } 
-}
+import latexcodec  # Registers the latex-to-Unicode codec.
+from pybtex.database import parse_file
 
-html_escape_table = {
-    "&": "&amp;",
-    '"': "&quot;",
-    "'": "&apos;"
+SITE_AUTHOR = "Aidan Gleich"
+ROOT = Path(__file__).resolve().parents[1]
+GENERATED = "<!-- Generated from publications.bib. Edit the BibTeX source. -->"
+
+
+def plain(text):
+    return codecs.decode(text, "ulatex").replace("{", "").replace("}", "")
+
+
+def render(key, entry):
+    fields = entry.fields
+    year = fields["year"]
+    sort_date = date.fromisoformat(fields.get("date", f"{year}-01-01"))
+    venue = next(
+        (plain(fields[field]) for field in ("journal", "booktitle", "institution", "publisher", "note") if fields.get(field)),
+        "Preprint" if entry.type == "unpublished" else "",
+    )
+    authors = []
+    for person in entry.persons["author"]:
+        names = person.first_names + person.middle_names + person.prelast_names + person.last_names + person.lineage_names
+        name = plain(" ".join(names))
+        authors.append(f"<strong>{escape(name)}</strong>" if name == SITE_AUTHOR else escape(name))
+    author_list = ", ".join(authors)
+    citation_venue = f"{escape(venue)} ({escape(year)})" if venue else escape(year)
+    metadata = {
+        "title": plain(fields["title"]),
+        "collection": "publications",
+        "category": fields.get("category", "other"),
+        "permalink": f"/publications/{key}/",
+        "date": sort_date.isoformat(),
+        "year": year,
+        "venue": venue,
+        "authors_html": author_list,
+        "citation": f"{author_list}. <em>{citation_venue}</em>.",
+        "selected": fields.get("selected", "").lower() == "true",
     }
+    if fields.get("url"):
+        metadata["paperurl"] = fields["url"]
+    front_matter = "\n".join(
+        f"{field}: {json.dumps(value, ensure_ascii=False)}"
+        for field, value in metadata.items()
+    )
+    return f"---\n{front_matter}\n---\n{GENERATED}\n"
 
-def html_escape(text):
-    """Produce entities within text."""
-    return "".join(html_escape_table.get(c,c) for c in text)
+
+def main():
+    entries = parse_file(str(ROOT / "publications.bib"), bib_format="bibtex").entries
+    destination = ROOT / "_publications"
+    outputs = {}
+    for key, entry in entries.items():
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", key):
+            raise ValueError(f"Use letters, numbers, underscores or hyphens in publication keys: {key}")
+        outputs[destination / f"{key}.md"] = render(key, entry)
+    for path, content in outputs.items():
+        path.write_text(content, encoding="utf-8")
+    for path in sorted(destination.glob("*.md")):
+        if path not in outputs and GENERATED in path.read_text(encoding="utf-8"):
+            print(f"Review obsolete generated page: {path.relative_to(ROOT)}")
+    print(f"Generated {len(outputs)} publication pages.")
 
 
-for pubsource in publist:
-    parser = bibtex.Parser()
-    bibdata = parser.parse_file(publist[pubsource]["file"])
-
-    #loop through the individual references in a given bibtex file
-    for bib_id in bibdata.entries:
-        #reset default date
-        pub_year = "1900"
-        pub_month = "01"
-        pub_day = "01"
-        
-        b = bibdata.entries[bib_id].fields
-        
-        try:
-            pub_year = f'{b["year"]}'
-
-            #todo: this hack for month and day needs some cleanup
-            if "month" in b.keys(): 
-                if(len(b["month"])<3):
-                    pub_month = "0"+b["month"]
-                    pub_month = pub_month[-2:]
-                elif(b["month"] not in range(12)):
-                    tmnth = strptime(b["month"][:3],'%b').tm_mon   
-                    pub_month = "{:02d}".format(tmnth) 
-                else:
-                    pub_month = str(b["month"])
-            if "day" in b.keys(): 
-                pub_day = str(b["day"])
-
-                
-            pub_date = pub_year+"-"+pub_month+"-"+pub_day
-            
-            #strip out {} as needed (some bibtex entries that maintain formatting)
-            clean_title = b["title"].replace("{", "").replace("}","").replace("\\","").replace(" ","-")    
-
-            url_slug = re.sub("\\[.*\\]|[^a-zA-Z0-9_-]", "", clean_title)
-            url_slug = url_slug.replace("--","-")
-
-            md_filename = (str(pub_date) + "-" + url_slug + ".md").replace("--","-")
-            html_filename = (str(pub_date) + "-" + url_slug).replace("--","-")
-
-            #Build Citation from text
-            citation = ""
-
-            #citation authors - todo - add highlighting for primary author?
-            for author in bibdata.entries[bib_id].persons["author"]:
-                citation = citation+" "+author.first_names[0]+" "+author.last_names[0]+", "
-
-            #citation title
-            citation = citation + "\"" + html_escape(b["title"].replace("{", "").replace("}","").replace("\\","")) + ".\""
-
-            #add venue logic depending on citation type
-            venue = publist[pubsource]["venue-pretext"]+b[publist[pubsource]["venuekey"]].replace("{", "").replace("}","").replace("\\","")
-
-            citation = citation + " " + html_escape(venue)
-            citation = citation + ", " + pub_year + "."
-
-            
-            ## YAML variables
-            md = "---\ntitle: \""   + html_escape(b["title"].replace("{", "").replace("}","").replace("\\","")) + '"\n'
-            
-            md += """collection: """ +  publist[pubsource]["collection"]["name"]
-
-            md += """\npermalink: """ + publist[pubsource]["collection"]["permalink"]  + html_filename
-            
-            note = False
-            if "note" in b.keys():
-                if len(str(b["note"])) > 5:
-                    md += "\nexcerpt: '" + html_escape(b["note"]) + "'"
-                    note = True
-
-            md += "\ndate: " + str(pub_date) 
-
-            md += "\nvenue: '" + html_escape(venue) + "'"
-            
-            url = False
-            if "url" in b.keys():
-                if len(str(b["url"])) > 5:
-                    md += "\npaperurl: '" + b["url"] + "'"
-                    url = True
-
-            md += "\ncitation: '" + html_escape(citation) + "'"
-
-            md += "\n---"
-
-            
-            ## Markdown description for individual page
-            if note:
-                md += "\n" + html_escape(b["note"]) + "\n"
-
-            if url:
-                md += "\n[Access paper here](" + b["url"] + "){:target=\"_blank\"}\n" 
-            else:
-                md += "\nUse [Google Scholar](https://scholar.google.com/scholar?q="+html.escape(clean_title.replace("-","+"))+"){:target=\"_blank\"} for full citation"
-
-            md_filename = os.path.basename(md_filename)
-
-            with open("../_publications/" + md_filename, 'w', encoding="utf-8") as f:
-                f.write(md)
-            print(f'SUCESSFULLY PARSED {bib_id}: \"', b["title"][:60],"..."*(len(b['title'])>60),"\"")
-        # field may not exist for a reference
-        except KeyError as e:
-            print(f'WARNING Missing Expected Field {e} from entry {bib_id}: \"', b["title"][:30],"..."*(len(b['title'])>30),"\"")
-            continue
+if __name__ == "__main__":
+    main()
