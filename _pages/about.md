@@ -8,7 +8,6 @@ redirect_from:
   - /about.html
 artwork: /images/marine_landscape.jpg
 artwork_style: dark
-artwork_alt: A sailboat off a rocky shore beneath green coastal hills
 artwork_credit:
 ---
 
@@ -26,7 +25,6 @@ artwork_credit:
         <a href="mailto:{{ site.author.email }}">Email</a>
         <a href="{{ '/files/cv.pdf' | relative_url }}">CV</a>
         <a href="{{ site.author.googlescholar | escape }}">Google Scholar</a>
-        <a href="{{ page.artwork | relative_url }}" aria-label="View full artwork: {{ page.artwork_alt | escape }}">View artwork</a>
       </div>
     </div>
   </div>

@@ -79,7 +79,7 @@ Unfortunately, one logistical issue with a template theme like Academic Pages th
 ## Updating Aidan's homepage
 
 - Edit both bios in `_pages/about.md`. The short bio is the paragraph with `class="lead"`, and the full bio is in `class="bio-copy"`.
-- Keep homepage images in `images/`. When swapping artwork, update `artwork`, `artwork_alt`, and the image tag's width and height in `_pages/about.md`. Set `artwork_credit` when you have a credit.
+- Keep homepage images in `images/`. When swapping artwork, update `artwork` and the image tag's width and height in `_pages/about.md`. Set `artwork_credit` when you have a credit.
 - Save a PDF CV as `files/cv.pdf`. Both homepage CV links open this PDF directly. The legacy `/cv/` address redirects to it.
 - Add or edit entries in `publications.bib`. The BibTeX key becomes the page URL, so keep existing keys stable. Supply `title`, `author`, and `year`, and add the venue and `url` when available. Use `category = {peer_reviewed}` for peer-reviewed work. Other entries appear under Other Publications. Add `selected = {true}` to feature a paper on the homepage. The optional `date` field sets its sort date.
 - Set up the generator once from the repository root.
